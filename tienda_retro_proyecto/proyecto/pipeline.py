@@ -1,5 +1,10 @@
 """Tienda retro: ¿cuánto le afecta el tipo de cambio a una tienda que
-pone precios en dólares pero hace sus cuentas en colones?"""
+pone precios en dólares pero hace sus cuentas en colones?
+
+Este archivo tiene todo el ETL y sirve de dos formas:
+  - Por consola:   python pipeline.py        (guarda CSV, base y 3 gráficos en salida/)
+  - Con interfaz:  streamlit run app.py      (app.py importa las funciones de aquí)
+"""
 import sqlite3
 from pathlib import Path
 
@@ -22,7 +27,7 @@ PARAMETROS = {"base": "USD", "quotes": "CRC", "from": "2025-01-01",
 # ───────── PIEZA 1: EXTRACT desde SQL ─────────
 def extraer_sql():
     if not DB.exists():
-        raise SystemExit("No existe tienda_retro.db. Corre primero: python crear_base.py")
+        raise FileNotFoundError("No existe tienda_retro.db. Corre primero: python crear_base.py")
     con = sqlite3.connect(DB)
 
     # JOIN: a cada venta le pegamos los datos de su producto
@@ -47,6 +52,7 @@ def extraer_sql():
 
 # ───────── PIEZA 2: EXTRACT desde la API ─────────
 def extraer_api():
+    """Devuelve (datos, mensaje). Si la API falla, usa la copia guardada."""
     try:
         respuesta = requests.get(API_URL, params=PARAMETROS, timeout=15)
         respuesta.raise_for_status()                  # error si no responde 200
@@ -55,44 +61,41 @@ def extraer_api():
             raise ValueError("la API cambió su formato o vino vacía")
         CACHE.parent.mkdir(exist_ok=True)
         datos[["date", "rate"]].to_csv(CACHE, index=False)  # copia de respaldo
-        print("API: datos descargados")
-        return datos[["date", "rate"]]
+        return datos[["date", "rate"]], "API: datos descargados"
     except (requests.RequestException, ValueError) as error:
         if CACHE.exists():
-            print(f"API no disponible ({error}). Uso la copia guardada.")
-            return pd.read_csv(CACHE)
-        raise SystemExit(f"API no disponible y no hay copia guardada: {error}")
+            return pd.read_csv(CACHE), f"API no disponible ({error}). Se usa la copia guardada."
+        raise RuntimeError(f"API no disponible y no hay copia guardada: {error}")
 
 
 # ───────── PIEZA 3: TRANSFORM ─────────
 def transformar(ventas, cambio):
+    """Devuelve (df, log). El log trae los conteos de la limpieza."""
     ventas = ventas.copy()
     cambio = cambio.copy()
+    log = {}
 
     # Limpieza de la base SQL
     ventas["fecha"] = pd.to_datetime(ventas["fecha"])
     ventas["categoria"] = ventas["categoria"].str.strip().str.capitalize()
-    antes = len(ventas)
+    log["total_ventas"] = len(ventas)
     ventas = ventas.dropna(subset=["cantidad", "precio_usd"])
-    print(f"Ventas descartadas por datos faltantes: {antes - len(ventas)} de {antes}")
+    log["descartadas"] = log["total_ventas"] - len(ventas)
 
     # Limpieza de la API: fechas, valores vacíos y semanas repetidas
     cambio["date"] = pd.to_datetime(cambio["date"])
     cambio["rate"] = pd.to_numeric(cambio["rate"], errors="coerce")
-    repetidas = cambio.duplicated(subset="date").sum()
+    log["repetidas"] = int(cambio.duplicated(subset="date").sum())
     cambio = (cambio.dropna().drop_duplicates(subset="date")
               .rename(columns={"date": "semana", "rate": "tipo_cambio"})
               .sort_values("semana"))
-    print(f"Semanas repetidas eliminadas de la API: {repetidas}")
 
     # Unión por fecha: cada venta toma el tipo de cambio de su semana
     df = pd.merge_asof(ventas.sort_values("fecha"), cambio,
                        left_on="fecha", right_on="semana",
                        direction="backward", tolerance=pd.Timedelta(days=6))
-
-    sin_cambio = df["tipo_cambio"].isna().sum()
+    log["sin_cambio"] = int(df["tipo_cambio"].isna().sum())
     df = df.dropna(subset=["tipo_cambio"])
-    print(f"Ventas sin tipo de cambio: {sin_cambio}")
 
     # Verificación: ninguna venta puede quedar repetida
     assert df["id_venta"].is_unique, "Hay ventas duplicadas después de unir"
@@ -104,7 +107,7 @@ def transformar(ventas, cambio):
     df["ingreso_crc_tipo_inicial"] = df["ingreso_usd"] * tipo_inicial
     df["diferencia_cambiaria_crc"] = df["ingreso_crc"] - df["ingreso_crc_tipo_inicial"]
     df["mes"] = df["fecha"].dt.strftime("%Y-%m")
-    return df
+    return df, log
 
 
 # ───────── PIEZA 4: LOAD ─────────
@@ -118,7 +121,7 @@ def cargar(df):
     print(f"Guardadas {len(df)} ventas en la carpeta salida/")
 
 
-# ───────── PIEZA 5: ANALYZE & REPORT ─────────
+# ───────── PIEZA 5: ANALYZE & REPORT (consola + PNG) ─────────
 def guardar_grafico(titulo, eje_x, eje_y, archivo):
     plt.title(titulo)
     plt.xlabel(eje_x)
@@ -129,6 +132,8 @@ def guardar_grafico(titulo, eje_x, eje_y, archivo):
 
 
 def analizar(df):
+    SALIDA.mkdir(exist_ok=True)
+
     # Pregunta 1: ¿qué categoría genera más ingresos en colones?
     por_categoria = df.groupby("categoria")["ingreso_crc"].sum().sort_values(ascending=False)
     print("\n1) Ingresos por categoría (colones)\n", por_categoria.round(0).to_string())
@@ -161,10 +166,19 @@ def analizar(df):
 
 
 def main():
-    ventas, resumen = extraer_sql()
-    print("Productos más vendidos:\n", resumen.head().to_string(index=False))
-    cambio = extraer_api()
-    df = transformar(ventas, cambio)
+    try:
+        ventas, resumen = extraer_sql()
+        print("Productos más vendidos:\n", resumen.head().to_string(index=False))
+        cambio, mensaje_api = extraer_api()
+    except (FileNotFoundError, RuntimeError) as error:
+        raise SystemExit(error)
+    print(mensaje_api)
+
+    df, log = transformar(ventas, cambio)
+    print(f"Ventas descartadas por datos faltantes: {log['descartadas']} de {log['total_ventas']}")
+    print(f"Semanas repetidas eliminadas de la API: {log['repetidas']}")
+    print(f"Ventas sin tipo de cambio: {log['sin_cambio']}")
+
     cargar(df)
     analizar(df)
 
