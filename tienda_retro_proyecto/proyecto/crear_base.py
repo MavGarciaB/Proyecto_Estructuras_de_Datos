@@ -9,6 +9,8 @@ random.seed(42)
 # (id, nombre, categoria, precio_usd)
 # Hay errores puestos a propósito para limpiarlos después: mayúsculas
 # distintas, espacios de más y un precio vacío (None).
+# OJO: si agregas o quitas productos aquí, la lista `pesos` de más abajo
+# debe tener EXACTAMENTE la misma cantidad de números que productos.
 PRODUCTOS = [
     (1, "NES clásica", "Consolas", 120.0),
     (2, "Super Nintendo", "consolas ", 150.0),
