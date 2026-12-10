@@ -1,0 +1,21 @@
+Respuestas preguntas investigación.
+Integrantes: 
+Maverick Antonio Garcia Buzano y 
+Juan Agustin Salazar Rodriguez
+
+1.¿Qué es una API REST y cómo se hace una petición GET con la librería requests en Python?
+Una api rest es una dirección de internet en la cual en vez de mostrar una pagina lo que hace es devolvernos datos. Básicamente uno le pide algo y la API responde, a travez de un get se hace las peticiones para solicitar los datos.
+
+2.¿Qué es el formato JSON y cómo se convierte en un DataFrame de pandas?
+El formato JSON es JavaScript object notation, que básicamente es texto con los datos ordenados, como una lista de fichas, asi llega cada semana los datos desde la api. los datos se convierte en una tabla.
+
+3.¿Qué puede salir mal al consultar una API real (que no responda, que tarde, que cambie su formato) y cómo evitan que el programa truene por eso?
+Si tarda demasiado un timeout al pasar 15 segundos, si no responde o hay internet se recoge el error a través de un try/except y el programa utiliza la ultima copia guardada.Si responde con un error, lo detecta y se usa la copia, si se cambia el formato o viene vacia se revisan que existan las columnas date y rate, si no se utiliza la copia.
+
+4.¿por qué está mal reprocesar los mismos datos dos veces sin darse cuenta? Verifiquen que su combinación de fuentes no genere ese mismo problema.
+
+Por que se duplican filas y los totales se inflan sin que nadie se de cuenta, nuestro código elimina los duplicados a través de drop_duplicates, y después de unir las fuentes un asseert comprueba que cada id_venta aparezca una sola vez, y lo mas importante guarda sin duplicar, to_sql utiliza if_exist = replace por lo tanto si el programa se ejecuta 2 veces reemplaza la tabla en vez de agregar filas, asi logramos que quede la misma cantidad de filas.
+
+5.Qué fuentes reales (no inventadas) tiene sentido combinar para contar una historia interesante con sus datos?
+
+Por ejemplo los datos de una empresa autobusera junto con una api que registre los incrementos de los precios de combustible nos puede mostrar que tanto dinero han perdido dichas empresas con el cambio de los precios de la gasolina.

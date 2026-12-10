@@ -18,7 +18,7 @@ PRODUCTOS = [
     (4, "PlayStation 1", "CONSOLAS", 80.0),
     (5, "Super Mario World", "Juegos", 35.0),
     (6, "Sonic 2", "juegos", 20.0),
-    (7, "Zelda: A Link to the Past", "Juegos", 45.0),
+        (7, "Zelda: A Link to the Past", "Juegos", 45.0),
     (8, "Crash Bandicoot", "Juegos ", 25.0),
     (9, "Control NES", "Accesorios", 18.0),
     (10, "Control SNES", "accesorios", 22.0),

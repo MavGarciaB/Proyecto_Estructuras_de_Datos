@@ -1,0 +1,73 @@
+Instalación y ejecución del mini-dashboard
+
+El dashboard está hecho con Streamlit "app.py" y permite filtrar ventas por producto, fechas y categoría, además de revisar las tres preguntas del análisis en pestañas sin tocar código.
+
+ Requisitos previos
+
+Python 3.10 o superior instalado.
+Conexión a internet (necesaria para instalar librerías, consultar la API del tipo de cambio y cargar las fuentes de estilo).
+* El archivo "requirements.txt" en la carpeta del proyecto con el siguiente contenido:
+"text
+pandas>=2.0
+requests
+streamlit>=1.50
+
+"
+
+
+
+---
+
+### Pasos de instalación y ejecución
+
+1. **Abrir la terminal en VS Code:** Asegúrate de ubicarte dentro de la carpeta del proyecto (donde están `app.py` y `requirements.txt`).
+2. **Crear y activar un entorno virtual (opcional, pero recomendado):**
+* **Windows (PowerShell):**
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+
+```
+
+
+* **Mac o Linux:**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+
+```
+
+
+
+
+3. **Instalar las dependencias:** Ejecuta el siguiente comando para instalar automáticamente `pandas`, `requests` y `streamlit` con las versiones requeridas:
+```bash
+pip install -r requirements.txt
+
+```
+
+
+4. **Crear la base de datos (solo si aún no existe `tienda_retro.db`):**
+```bash
+python crear_base.py
+
+```
+
+
+5. **Iniciar el dashboard:**
+```bash
+streamlit run app.py
+
+```
+
+
+Se abrirá automáticamente en tu navegador (generalmente en `http://localhost:8501`). Si no abre solo, copia y pega esa dirección en el navegador. Para detenerlo, presiona `Ctrl + C` en la terminal.
+
+---
+
+### Guía rápida de uso y notas
+
+* **Controles:** En el **panel derecho** puedes buscar productos, definir el rango de fechas y filtrar por categorías. Usa las **pestañas** (*Categorías*, *Tipo de cambio*, *Diferencia* y *Calidad*) para navegar el análisis y el botón **DESCARGAR CSV** para exportar los datos filtrados.
+* **Ejecución directa:** No hace falta correr `pipeline.py` antes, ya que el dashboard importa y usa sus funciones directamente.
+* **Cuidado con la base de datos:** No vuelvas a ejecutar `crear_base.py` si ya agregaste registros con `agregar_productos.py`, pues sobrescribirá y reiniciará la base de datos.
+* **Modo respaldo de API:** Si la API del tipo de cambio no responde, el sistema cargará automáticamente la copia local desde `data/tipo_cambio_cache.csv` y lo notificará en la pestaña *Calidad*.

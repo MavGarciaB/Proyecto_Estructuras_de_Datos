@@ -21,7 +21,7 @@ SALIDA = BASE / "salida"
 
 API_URL = "https://api.frankfurter.dev/v2/rates"
 PARAMETROS = {"base": "USD", "quotes": "CRC", "from": "2025-01-01",
-              "to": "2026-11-30", "group": "week"}
+              "to": "2026-11-30", "group": "week"} 
 
 
 # ───────── PIEZA 1: EXTRACT desde SQL ─────────
@@ -126,7 +126,7 @@ def guardar_grafico(titulo, eje_x, eje_y, archivo):
     plt.title(titulo)
     plt.xlabel(eje_x)
     plt.ylabel(eje_y)
-    plt.tight_layout()
+        plt.tight_layout()
     plt.savefig(SALIDA / archivo, dpi=150)
     plt.close()
 
